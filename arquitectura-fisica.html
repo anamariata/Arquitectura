@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Arquitectura Física – Despensa Inteligente</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #f8f9fc;
+      background-image:
+        linear-gradient(rgba(180,190,210,0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180,190,210,0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 36px;
+      letter-spacing: 0.5px;
+    }
+
+    .diagram {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      width: 100%;
+      max-width: 1060px;
+    }
+
+    /* ── columna izquierda: actores ── */
+    .actors {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      min-width: 110px;
+    }
+
+    .actor {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .actor svg { display: block; }
+
+    /* ── flechas horizontales ── */
+    .arrow-h {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .arrow-h svg { display: block; }
+
+    /* ── caja del sistema ── */
+    .system-box {
+      flex: 1;
+      border: 2px solid #b0bec5;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(4px);
+      padding: 22px 24px 28px;
+      position: relative;
+    }
+
+    .system-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a2e;
+      text-align: center;
+      margin-bottom: 20px;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── interior: columnas de servicios ── */
+    .services-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 18px;
+    }
+
+    /* bloque firebase ocupa la fila completa? no, ocupa col 1 */
+    .firebase-block {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ml-block {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    /* ── tarjeta de servicio ── */
+    .svc-card {
+      border: 1.5px solid #cfd8dc;
+      border-radius: 10px;
+      background: #fff;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      position: relative;
+    }
+
+    .svc-card .badge {
+      position: absolute;
+      top: -10px;
+      right: 10px;
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #2e7d32;
+      padding: 2px 8px;
+    }
+
+    .svc-card .badge.blue {
+      background: #e3f2fd;
+      border-color: #90caf9;
+      color: #1565c0;
+    }
+
+    .svc-card .badge.orange {
+      background: #fff3e0;
+      border-color: #ffcc80;
+      color: #e65100;
+    }
+
+    .svc-card .badge.purple {
+      background: #f3e5f5;
+      border-color: #ce93d8;
+      color: #6a1b9a;
+    }
+
+    .svc-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #263238;
+      text-align: center;
+    }
+
+    .svc-sub {
+      font-size: 10.5px;
+      color: #607d8b;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ── mini row de iconos dentro de una card ── */
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* ── separador interno vertical ── */
+    .inner-arrow {
+      align-self: center;
+      color: #90a4ae;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* ── etiqueta de puerto ── */
+    .port-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: #546e7a;
+      background: #eceff1;
+      border-radius: 4px;
+      padding: 2px 6px;
+      margin-top: 2px;
+    }
+
+    /* ── flecha entre actores dentro del sistema ── */
+    .api-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #455a64;
+      background: #f5f5f5;
+      border: 1px solid #cfd8dc;
+      border-radius: 4px;
+      padding: 2px 6px;
+      margin: 4px 0;
+    }
+
+    /* ── modelos ML ── */
+    .model-card {
+      border: 1.5px solid #cfd8dc;
+      border-radius: 10px;
+      background: #fff;
+      padding: 12px 14px;
+      width: 100%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .model-card .model-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1565c0;
+      margin-bottom: 6px;
+    }
+
+    .model-card .model-sub {
+      font-size: 10px;
+      color: #607d8b;
+      line-height: 1.4;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #546e7a;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 2px;
+      text-align: center;
+      width: 100%;
+    }
+
+    /* ── nota OCR ── */
+    .ocr-note {
+      margin-top: 6px;
+      font-size: 10px;
+      color: #78909c;
+      text-align: center;
+      font-style: italic;
+    }
+
+    /* ── responsive arrow connector between actor col and system ── */
+    .connector {
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .legend {
+      margin-top: 28px;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #546e7a;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Arquitectura Física – Despensa Inteligente (EcoRecetas Lima)</h1>
+
+<div class="diagram">
+
+  <!-- ══ COLUMNA IZQUIERDA: ACTORES ══ -->
+  <div class="actors">
+
+    <div class="actor">
+      <!-- persona -->
+      <svg width="48" height="56" viewBox="0 0 48 56" fill="none">
+        <circle cx="24" cy="14" r="11" fill="#90a4ae" stroke="#607d8b" stroke-width="1.5"/>
+        <rect x="7" y="29" width="34" height="22" rx="10" fill="#90a4ae" stroke="#607d8b" stroke-width="1.5"/>
+      </svg>
+      Usuario
+    </div>
+
+    <div class="actor">
+      <!-- smartphone / browser -->
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none">
+        <rect x="2" y="2" width="32" height="52" rx="6" fill="#e3f2fd" stroke="#1976d2" stroke-width="2"/>
+        <rect x="8" y="9" width="20" height="32" rx="3" fill="#90caf9"/>
+        <circle cx="18" cy="47" r="3" fill="#1976d2"/>
+        <rect x="12" y="5" width="12" height="2" rx="1" fill="#90a4ae"/>
+      </svg>
+      Navegador / Móvil
+    </div>
+
+    <div class="actor">
+      <!-- internet / globe -->
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+        <circle cx="26" cy="26" r="22" fill="#e8f5e9" stroke="#388e3c" stroke-width="2"/>
+        <ellipse cx="26" cy="26" rx="10" ry="22" fill="none" stroke="#388e3c" stroke-width="1.5"/>
+        <line x1="4" y1="26" x2="48" y2="26" stroke="#388e3c" stroke-width="1.5"/>
+        <line x1="8" y1="14" x2="44" y2="14" stroke="#388e3c" stroke-width="1"/>
+        <line x1="8" y1="38" x2="44" y2="38" stroke="#388e3c" stroke-width="1"/>
+      </svg>
+      Internet
+    </div>
+
+  </div>
+
+  <!-- ══ FLECHAS ACTOR→SISTEMA ══ -->
+  <div class="arrow-h">
+    <svg width="60" height="180" viewBox="0 0 60 180">
+      <!-- flecha usuario → browser -->
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#78909c"/>
+        </marker>
+      </defs>
+      <line x1="4" y1="28" x2="50" y2="28" stroke="#78909c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- flecha browser → internet -->
+      <line x1="4" y1="90" x2="50" y2="90" stroke="#78909c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- flecha internet → sistema -->
+      <line x1="4" y1="152" x2="50" y2="152" stroke="#78909c" stroke-width="1.5" marker-end="url(#arr)"/>
+    </svg>
+  </div>
+
+  <!-- ══ CAJA PRINCIPAL DEL SISTEMA ══ -->
+  <div class="system-box">
+    <div class="system-title">Despensa Inteligente – EcoRecetas Lima</div>
+
+    <div class="services-grid">
+
+      <!-- ══ COLUMNA 1: Firebase ══ -->
+      <div class="firebase-block">
+        <div class="section-label">Plataforma Firebase (Google)</div>
+
+        <!-- Firebase Hosting -->
+        <div class="svc-card">
+          <div class="badge blue">Hosting</div>
+          <div class="icon-row">
+            <!-- Firebase logo simplificado -->
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <polygon points="5,27 16,2 21,12 27,5 27,27" fill="#FFA000"/>
+              <polygon points="5,27 16,16 21,27" fill="#F57C00"/>
+              <polygon points="21,12 27,5 27,27 16,16" fill="#FFCA28"/>
+            </svg>
+          </div>
+          <div class="svc-name">Firebase Hosting</div>
+          <div class="svc-sub">Aloja la SPA compilada<br/>(React + Vite → dist/)</div>
+          <div class="port-tag">HTTPS / CDN global</div>
+        </div>
+
+        <!-- Firebase Auth -->
+        <div class="svc-card">
+          <div class="badge blue">Auth</div>
+          <div class="icon-row">
+            <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+              <circle cx="15" cy="15" r="13" fill="#e3f2fd" stroke="#1976d2" stroke-width="1.5"/>
+              <circle cx="15" cy="12" r="5" fill="#1976d2"/>
+              <path d="M5,26 Q15,18 25,26" fill="#1976d2"/>
+            </svg>
+          </div>
+          <div class="svc-name">Firebase Authentication</div>
+          <div class="svc-sub">Email / password<br/>Sesión persistente</div>
+        </div>
+
+        <!-- Firestore -->
+        <div class="svc-card">
+          <div class="badge blue">Database</div>
+          <div class="icon-row">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <ellipse cx="16" cy="8" rx="12" ry="5" fill="#FFA000"/>
+              <rect x="4" y="8" width="24" height="6" fill="#FFCA28"/>
+              <ellipse cx="16" cy="14" rx="12" ry="5" fill="#FFA000"/>
+              <rect x="4" y="14" width="24" height="6" fill="#FFCA28"/>
+              <ellipse cx="16" cy="20" rx="12" ry="5" fill="#FFA000"/>
+              <rect x="4" y="20" width="24" height="4" fill="#F57C00"/>
+              <ellipse cx="16" cy="24" rx="12" ry="5" fill="#FF8F00"/>
+            </svg>
+          </div>
+          <div class="svc-name">Cloud Firestore</div>
+          <div class="svc-sub">Despensa · Catálogo<br/>Recetas · Usuarios</div>
+          <div class="port-tag">NoSQL Document DB</div>
+        </div>
+
+        <!-- Firebase Analytics -->
+        <div class="svc-card">
+          <div class="badge">Analytics</div>
+          <div class="icon-row">
+            <svg width="30" height="26" viewBox="0 0 30 26" fill="none">
+              <rect x="2" y="16" width="5" height="8" rx="1" fill="#43a047"/>
+              <rect x="9" y="10" width="5" height="14" rx="1" fill="#43a047"/>
+              <rect x="16" y="5" width="5" height="19" rx="1" fill="#43a047"/>
+              <rect x="23" y="1" width="5" height="23" rx="1" fill="#2e7d32"/>
+            </svg>
+          </div>
+          <div class="svc-name">Firebase Analytics</div>
+          <div class="svc-sub">Uso de pantallas<br/>y eventos de usuario</div>
+        </div>
+      </div>
+
+      <!-- ══ COLUMNA 2: ML Cloud Run ══ -->
+      <div class="ml-block">
+        <div class="section-label" style="text-align:center;width:100%;">Modelo de Machine Learning</div>
+
+        <!-- Cloud Run card -->
+        <div class="svc-card" style="width:100%;">
+          <div class="badge orange">Cloud Run</div>
+          <div class="icon-row">
+            <!-- Python logo simplificado -->
+            <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+              <rect x="2" y="2" width="30" height="30" rx="8" fill="#3776AB"/>
+              <path d="M17 7 C11 7 10 10 10 13 L10 15 L18 15 L18 17 L8 17 L8 21 C8 24 11 27 17 27 C23 27 24 24 24 21 L24 19 L16 19 L16 17 L24 17 L24 13 C24 10 23 7 17 7 Z" fill="white" opacity="0.9"/>
+              <circle cx="13" cy="12" r="1.5" fill="#FFD43B"/>
+              <circle cx="21" cy="22" r="1.5" fill="#FFD43B"/>
+            </svg>
+            <!-- Flask -->
+            <svg width="28" height="34" viewBox="0 0 28 34" fill="none">
+              <path d="M10 4 L10 14 L3 24 Q2 26 4 28 L24 28 Q26 26 25 24 L18 14 L18 4 Z" fill="#e8f5e9" stroke="#388e3c" stroke-width="1.5"/>
+              <rect x="8" y="2" width="12" height="3" rx="1.5" fill="#607d8b"/>
+              <ellipse cx="14" cy="26" rx="7" ry="2.5" fill="#a5d6a7"/>
+              <circle cx="10" cy="22" r="2" fill="#4caf50" opacity="0.7"/>
+            </svg>
+          </div>
+          <div class="svc-name">Python 3.12 · Flask</div>
+          <div class="svc-sub">Google Cloud Run<br/>(contenedor Docker)</div>
+          <div class="port-tag">port : 8080</div>
+        </div>
+
+        <!-- Flecha interna y label API REST -->
+        <div style="display:flex;flex-direction:column;align-items:center;width:100%;gap:2px;">
+          <div class="api-label">API REST</div>
+          <div style="font-size:10px;color:#90a4ae;">POST /recomendar · POST /recomendar/eco</div>
+        </div>
+
+        <!-- Modelo 1: TF-IDF + KNN -->
+        <div class="model-card">
+          <div class="model-title">Modelo Semántico</div>
+          <div class="icon-row" style="justify-content:flex-start;gap:6px;">
+            <!-- TensorFlow lite logo simplificado -->
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <polygon points="13,1 25,8 25,18 13,25 1,18 1,8" fill="#FF6F00"/>
+              <polygon points="13,6 20,10 20,16 13,20 6,16 6,10" fill="#FFA000"/>
+              <rect x="10" y="10" width="6" height="6" fill="white"/>
+            </svg>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:#263238;">TF-IDF + KNN</div>
+              <div style="font-size:9px;color:#78909c;">scikit-learn</div>
+            </div>
+          </div>
+          <div class="model-sub">Recomendación por ingredientes<br/>disponibles en despensa</div>
+        </div>
+
+        <!-- Modelo 2: LightGBM -->
+        <div class="model-card">
+          <div class="model-title">Modelo Eco-Score</div>
+          <div class="icon-row" style="justify-content:flex-start;gap:6px;">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <rect x="1" y="1" width="24" height="24" rx="5" fill="#00897B"/>
+              <text x="3" y="18" font-size="11" font-weight="bold" fill="white" font-family="Arial">LGB</text>
+            </svg>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:#263238;">LightGBM</div>
+              <div style="font-size:9px;color:#78909c;">eco_score model</div>
+            </div>
+          </div>
+          <div class="model-sub">Rescate de ingredientes<br/>próximos a vencer</div>
+        </div>
+
+        <!-- Dataset -->
+        <div class="svc-card" style="width:100%;">
+          <div class="badge purple">Dataset</div>
+          <div class="icon-row">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <rect x="4" y="2" width="20" height="24" rx="3" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.5"/>
+              <line x1="8" y1="8" x2="20" y2="8" stroke="#7b1fa2" stroke-width="1.5"/>
+              <line x1="8" y1="13" x2="20" y2="13" stroke="#ce93d8" stroke-width="1"/>
+              <line x1="8" y1="18" x2="16" y2="18" stroke="#ce93d8" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="svc-name">recipes_index.json</div>
+          <div class="svc-sub">399 recetas peruanas<br/>empaquetadas en artefactos</div>
+        </div>
+
+        <!-- OCR nota -->
+        <div class="svc-card" style="width:100%;border-color:#ffe082;">
+          <div class="badge orange">OCR (cliente)</div>
+          <div class="icon-row">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <rect x="3" y="6" width="22" height="16" rx="3" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+              <line x1="7" y1="11" x2="21" y2="11" stroke="#f9a825" stroke-width="1.5"/>
+              <line x1="7" y1="15" x2="17" y2="15" stroke="#ffca28" stroke-width="1"/>
+              <rect x="10" y="2" width="8" height="5" rx="1" fill="#ffd54f"/>
+            </svg>
+          </div>
+          <div class="svc-name">Tesseract.js</div>
+          <div class="svc-sub">OCR de tickets de compra<br/>Corre en el navegador</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- nota al pie -->
+    <div class="ocr-note">
+      * Desplegado en Firebase Hosting · Cloud Run (Google Cloud Platform)
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ LEYENDA ══ -->
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#e3f2fd;border:1.5px solid #90caf9;"></div>
+    Servicios Firebase
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#fff3e0;border:1.5px solid #ffcc80;"></div>
+    Cloud Run / Python ML
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#f3e5f5;border:1.5px solid #ce93d8;"></div>
+    Artefactos / Datos
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#e8f5e9;border:1.5px solid #a5d6a7;"></div>
+    Observabilidad / Analytics
+  </div>
+</div>
+</body>
+</html>
